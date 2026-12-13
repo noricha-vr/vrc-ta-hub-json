@@ -50,7 +50,7 @@ def fetch_all(
     endpoints: Mapping[str, str] = DEFAULT_ENDPOINTS,
     output_dir: str | os.PathLike[str] = DEFAULT_OUTPUT_DIR,
     http_get: Callable[..., Any] = requests.get,
-    timeout: float = DEFAULT_TIMEOUT,
+    timeout: float | tuple[float, float] = DEFAULT_TIMEOUT,
 ) -> list[Path]:
     out_dir = Path(output_dir)
     written: list[Path] = []
