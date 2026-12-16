@@ -7,15 +7,18 @@ import os
 from pathlib import Path
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 import requests
 
-import fetch_data
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+import fetch_data
 
 
 class FakeResponse:
@@ -209,6 +212,26 @@ class TestFetchData(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), original)
             self.assertEqual(list(out_dir.glob(".*")), [])
             self.assertEqual(list(out_dir.glob("*.tmp")), [])
+
+    def test_fetch_all_accepts_tuple_timeout(self) -> None:
+        recorded: list[tuple[str, object]] = []
+
+        def fake_get(url: str, *, timeout: float | tuple[float, float]) -> FakeResponse:
+            recorded.append((url, timeout))
+            return FakeResponse([{"ok": True}])
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            out_dir = Path(tmp_dir)
+            with contextlib.redirect_stdout(io.StringIO()):
+                written = fetch_data.fetch_all(
+                    endpoints={"community": "https://example.invalid/community"},
+                    output_dir=out_dir,
+                    http_get=fake_get,
+                    timeout=(5.0, 15.0),
+                )
+
+            self.assertEqual(written, [out_dir / "community.json"])
+            self.assertEqual(recorded, [("https://example.invalid/community", (5.0, 15.0))])
 
 
 class TestUpdateScript(unittest.TestCase):
